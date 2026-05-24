@@ -1,0 +1,185 @@
+{
+  "title": "Stock Market Platform — MongoDB Collection Schemas",
+  "description": "JSON Schema definitions ($jsonSchema validators) for every Mongoose collection. Apply with db.createCollection or db.runCommand({ collMod, validator: { $jsonSchema: ... } }).",
+  "collections": {
+    "members": {
+      "bsonType": "object",
+      "required": ["fullName", "email", "nationalId", "dateOfBirth", "isEmailVerified", "status", "walletBalance", "createdAt", "updatedAt"],
+      "properties": {
+        "_id":             { "bsonType": "objectId" },
+        "fullName":        { "bsonType": "string", "maxLength": 100 },
+        "email":           { "bsonType": "string", "pattern": "^.+@.+\\..+$" },
+        "nationalId":      { "bsonType": "string" },
+        "dateOfBirth":     { "bsonType": "date" },
+        "password":        { "bsonType": "string", "description": "bcrypt hash; select:false at runtime" },
+        "isEmailVerified": { "bsonType": "bool" },
+        "otp":             { "bsonType": "string" },
+        "otpCreatedAt":    { "bsonType": "date" },
+        "status":          { "enum": ["pending_verification", "active", "suspended"] },
+        "suspensionReason": { "bsonType": "string" },
+        "walletBalance":   { "bsonType": ["double", "int", "long"], "minimum": 0 },
+        "lastDepositAt":   { "bsonType": "date" },
+        "createdAt":       { "bsonType": "date" },
+        "updatedAt":       { "bsonType": "date" }
+      },
+      "indexes": [
+        { "key": { "email": 1 }, "unique": true },
+        { "key": { "nationalId": 1 }, "unique": true },
+        { "key": { "status": 1 } }
+      ]
+    },
+    "cmsusers": {
+      "bsonType": "object",
+      "required": ["fullName", "email", "password", "role", "isActive", "mustChangePassword", "createdAt", "updatedAt"],
+      "properties": {
+        "_id":                { "bsonType": "objectId" },
+        "fullName":           { "bsonType": "string", "maxLength": 100 },
+        "email":              { "bsonType": "string", "pattern": "^.+@.+\\..+$" },
+        "password":           { "bsonType": "string", "description": "bcrypt hash" },
+        "role":               { "enum": ["administrator", "analyst", "support_agent"] },
+        "isActive":           { "bsonType": "bool" },
+        "mustChangePassword": { "bsonType": "bool" },
+        "createdAt":          { "bsonType": "date" },
+        "updatedAt":          { "bsonType": "date" }
+      },
+      "indexes": [
+        { "key": { "email": 1 }, "unique": true },
+        { "key": { "role": 1 } }
+      ]
+    },
+    "stocks": {
+      "bsonType": "object",
+      "required": ["ticker", "companyName", "sector", "currentPrice", "isListed", "createdAt", "updatedAt"],
+      "properties": {
+        "_id":          { "bsonType": "objectId" },
+        "ticker":       { "bsonType": "string", "maxLength": 10, "description": "uppercase, unique" },
+        "companyName":  { "bsonType": "string", "maxLength": 200 },
+        "sector":       { "bsonType": "string" },
+        "currentPrice": { "bsonType": ["double", "int", "long"], "minimum": 0 },
+        "description":  { "bsonType": "string", "maxLength": 1000 },
+        "isListed":     { "bsonType": "bool" },
+        "createdAt":    { "bsonType": "date" },
+        "updatedAt":    { "bsonType": "date" }
+      },
+      "indexes": [
+        { "key": { "ticker": 1 }, "unique": true },
+        { "key": { "sector": 1 } },
+        { "key": { "isListed": 1 } }
+      ]
+    },
+    "stockpricehistories": {
+      "bsonType": "object",
+      "required": ["stockId", "price", "recordedAt", "createdAt", "updatedAt"],
+      "properties": {
+        "_id":        { "bsonType": "objectId" },
+        "stockId":    { "bsonType": "objectId", "description": "ref Stock" },
+        "price":      { "bsonType": ["double", "int", "long"], "minimum": 0 },
+        "recordedAt": { "bsonType": "date" },
+        "createdAt":  { "bsonType": "date" },
+        "updatedAt":  { "bsonType": "date" }
+      },
+      "indexes": [
+        { "key": { "stockId": 1, "recordedAt": -1 } }
+      ]
+    },
+    "orders": {
+      "bsonType": "object",
+      "required": ["memberId", "stockId", "type", "quantity", "pricePerShare", "totalAmount", "status", "createdAt", "updatedAt"],
+      "properties": {
+        "_id":             { "bsonType": "objectId" },
+        "memberId":        { "bsonType": "objectId", "description": "ref Member" },
+        "stockId":         { "bsonType": "objectId", "description": "ref Stock" },
+        "type":            { "enum": ["buy", "sell"] },
+        "quantity":        { "bsonType": "int", "minimum": 1 },
+        "pricePerShare":   { "bsonType": ["double", "int", "long"], "minimum": 0 },
+        "totalAmount":     { "bsonType": ["double", "int", "long"], "minimum": 0 },
+        "status":          { "enum": ["executed", "rejected"] },
+        "profitLoss":      { "bsonType": ["double", "int", "long"], "description": "sell only" },
+        "averageBuyPrice": { "bsonType": ["double", "int", "long"], "description": "sell only" },
+        "createdAt":       { "bsonType": "date" },
+        "updatedAt":       { "bsonType": "date" }
+      },
+      "indexes": [
+        { "key": { "memberId": 1, "createdAt": -1 } },
+        { "key": { "stockId": 1, "createdAt": -1 } },
+        { "key": { "memberId": 1, "type": 1 } }
+      ]
+    },
+    "positions": {
+      "bsonType": "object",
+      "required": ["memberId", "stockId", "quantity", "averageBuyPrice", "createdAt", "updatedAt"],
+      "properties": {
+        "_id":             { "bsonType": "objectId" },
+        "memberId":        { "bsonType": "objectId", "description": "ref Member" },
+        "stockId":         { "bsonType": "objectId", "description": "ref Stock" },
+        "quantity":        { "bsonType": ["int", "long"], "minimum": 0 },
+        "averageBuyPrice": { "bsonType": ["double", "int", "long"], "minimum": 0 },
+        "createdAt":       { "bsonType": "date" },
+        "updatedAt":       { "bsonType": "date" }
+      },
+      "indexes": [
+        { "key": { "memberId": 1, "stockId": 1 }, "unique": true },
+        { "key": { "memberId": 1 } }
+      ]
+    },
+    "wallettransactions": {
+      "bsonType": "object",
+      "required": ["memberId", "type", "amount", "balanceAfter", "createdAt", "updatedAt"],
+      "properties": {
+        "_id":              { "bsonType": "objectId" },
+        "memberId":         { "bsonType": "objectId", "description": "ref Member" },
+        "type":             { "enum": ["deposit", "withdrawal", "buy", "sell", "manual_adjustment"] },
+        "amount":           { "bsonType": ["double", "int", "long"], "description": "signed; debits negative for buy/withdraw" },
+        "balanceAfter":     { "bsonType": ["double", "int", "long"] },
+        "note":             { "bsonType": "string" },
+        "withdrawalStatus": { "enum": ["pending", "approved", "rejected"] },
+        "orderId":          { "bsonType": "objectId", "description": "ref Order" },
+        "createdAt":        { "bsonType": "date" },
+        "updatedAt":        { "bsonType": "date" }
+      },
+      "indexes": [
+        { "key": { "memberId": 1, "type": 1 } },
+        { "key": { "memberId": 1, "createdAt": -1 } },
+        { "key": { "withdrawalStatus": 1 } }
+      ]
+    },
+    "pricealerts": {
+      "bsonType": "object",
+      "required": ["memberId", "stockId", "targetPrice", "direction", "isActive", "createdAt", "updatedAt"],
+      "properties": {
+        "_id":          { "bsonType": "objectId" },
+        "memberId":     { "bsonType": "objectId", "description": "ref Member" },
+        "stockId":      { "bsonType": "objectId", "description": "ref Stock" },
+        "targetPrice":  { "bsonType": ["double", "int", "long"], "minimum": 0 },
+        "direction":    { "enum": ["above", "below"] },
+        "isActive":     { "bsonType": "bool" },
+        "triggeredAt":  { "bsonType": "date" },
+        "createdAt":    { "bsonType": "date" },
+        "updatedAt":    { "bsonType": "date" }
+      },
+      "indexes": [
+        { "key": { "memberId": 1, "stockId": 1 } },
+        { "key": { "stockId": 1, "isActive": 1 } }
+      ]
+    },
+    "auditlogs": {
+      "bsonType": "object",
+      "required": ["performedBy", "action", "createdAt", "updatedAt"],
+      "properties": {
+        "_id":         { "bsonType": "objectId" },
+        "performedBy": { "bsonType": "objectId", "description": "ref CmsUser" },
+        "action":      { "bsonType": "string", "description": "e.g. SUSPEND_MEMBER, MANUAL_WALLET_ADJUSTMENT" },
+        "targetId":    { "bsonType": "objectId" },
+        "targetModel": { "bsonType": "string" },
+        "note":        { "bsonType": "string" },
+        "metadata":    { "bsonType": "object" },
+        "createdAt":   { "bsonType": "date" },
+        "updatedAt":   { "bsonType": "date" }
+      },
+      "indexes": [
+        { "key": { "performedBy": 1, "createdAt": -1 } },
+        { "key": { "targetId": 1 } }
+      ]
+    }
+  }
+}

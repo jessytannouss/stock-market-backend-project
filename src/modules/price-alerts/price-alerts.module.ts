@@ -1,0 +1,20 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+
+import { PriceAlertsController } from './price-alerts.controller';
+import { PriceAlertsService } from './price-alerts.service';
+import { PriceAlert, PriceAlertSchema } from './schemas/price-alert.schema';
+import { Stock, StockSchema } from '../stocks/schemas/stock.schema';
+
+@Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: PriceAlert.name, schema: PriceAlertSchema },
+      { name: Stock.name, schema: StockSchema },
+    ]),
+  ],
+  controllers: [PriceAlertsController],
+  providers: [PriceAlertsService],
+  exports: [PriceAlertsService],
+})
+export class PriceAlertsModule {}
